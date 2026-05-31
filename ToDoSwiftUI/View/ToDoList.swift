@@ -10,11 +10,14 @@ import SwiftUI
 struct ToDoList: View {
     
     @Environment(ToDoModel.self) private var model
+    @Environment(NotificationManager.self) private var notificationManager
+    @Environment(\.scenePhase)             private var scenePhase
         
     @State var isAddItemPresented : Bool = false
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var notificationManager = notificationManager
         
         NavigationView {
             List() {
@@ -45,6 +48,21 @@ struct ToDoList: View {
                 AddTask()
             }
         }
+        .onAppear { notificationManager.checkPendingAction() }
+        // ── Check every time the app comes back to the foreground ────────────
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .active {
+                        notificationManager.checkPendingAction()
+                    }
+                }
+        // ── Alert shown after any notification interaction ───────────────────
+        .alert("Acción en la notificación", isPresented: $notificationManager.pendingActionAlert) {
+            Button("OK") {
+                notificationManager.pendingActionAlert = false
+            }
+        } message: {
+            Text("El usuario escogió la acción:\n\n" + notificationManager.lastActionTitle + "")
+        }
     }
     
 }
@@ -52,5 +70,6 @@ struct ToDoList: View {
 #Preview {
     ToDoList()
         .environment(ToDoModel())
+        .environment(NotificationManager())
 }
 

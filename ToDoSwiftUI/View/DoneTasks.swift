@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct DoneTasks: View {
+    
     @Environment(ToDoModel.self) private var model
     @Environment(NotificationManager.self) private var notificationManager
     
@@ -16,15 +17,61 @@ struct DoneTasks: View {
     @State private var confirmationMessage = ""
     
     var body: some View {
-        VStack {
-            Text("Se han completado \(model.itemsTerminados) items")
-            Button(action: scheduleIntervalNotification) {
-                Label("Programar en 10 segundos", systemImage: "timer")
+        ScrollView {
+            VStack(spacing: 28) {
+ 
+                // ── Completed count card ──────────────────────────────────────
+                VStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.green)
+ 
+                    Text("Tareas completadas")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+ 
+                    Text("\(model.itemsTerminados)")
+                        .font(.system(size: 72, weight: .bold, design: .rounded))
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal)
+ 
+                // ── Mandatory: 10-second interval notification ────────────────
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Parte obligatoria", systemImage: "bell.badge")
+                            .font(.headline)
+ 
+                        Text("Programa una notificación que aparecerá en **10 segundos** con una imagen y dos acciones.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+ 
+                        Button(action: scheduleIntervalNotification) {
+                            Label("Programar en 10 segundos", systemImage: "timer")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                .padding(.horizontal)
+ 
+                
             }
-            .buttonStyle(.borderedProminent)
+            .padding(.top)
         }
-        .onAppear() {
+        .navigationTitle("Tareas completadas")
+        .onAppear {
             model.removeCompletedItems()
+        }
+        // Confirmation alert after scheduling
+        .alert("Notificación programada ✅", isPresented: $showConfirmation) {
+            Button("OK") {}
+        } message: {
+            Text(confirmationMessage)
         }
     }
     
@@ -38,6 +85,9 @@ struct DoneTasks: View {
 }
 
 #Preview {
-    DoneTasks()
-        .environment(ToDoModel())
+    NavigationView {
+        DoneTasks()
+            .environment(ToDoModel())
+            .environment(NotificationManager())
+    }
 }

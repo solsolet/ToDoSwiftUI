@@ -11,6 +11,8 @@ import UIKit
 
 @Observable
 class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
+    private static let pendingActionKey = "pendingNotificationAction"
+    
     var pendingActionAlert = false
     var lastActionTitle   = ""
     
@@ -53,6 +55,17 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().setNotificationCategories([category])
         print("[Notifications] Categories registered")
     }
+    
+    /// Reads any action stored in UserDefaults while the app was in background/terminated.
+    func checkPendingAction() {
+        if let stored = UserDefaults.standard.string(forKey: Self.pendingActionKey) {
+            lastActionTitle   = stored
+            pendingActionAlert = true
+            UserDefaults.standard.removeObject(forKey: Self.pendingActionKey)
+            print("[Notifications] 🔔 Pending action restored: \(stored)")
+        }
+    }
+    
     
     func scheduleNotification(completedCount: Int) {
         let content = UNMutableNotificationContent()
