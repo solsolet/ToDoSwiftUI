@@ -56,6 +56,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         print("[Notifications] Categories registered")
     }
     
+    // MARK: - Check for Pending Action (call when app becomes active)
     /// Reads any action stored in UserDefaults while the app was in background/terminated.
     func checkPendingAction() {
         if let stored = UserDefaults.standard.string(forKey: Self.pendingActionKey) {
@@ -67,6 +68,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     }
     
     
+    // MARK: - Schedule: Time Interval (10 seconds)
     func scheduleNotification(completedCount: Int) {
         let content = UNMutableNotificationContent()
         content.title              = "Lista To-Do 📋"
@@ -74,6 +76,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.sound              = .default
         content.badge              = NSNumber(value: completedCount)
         content.categoryIdentifier = "TODO_REMINDER"   // ← activa las acciones
+        content.userInfo           = ["completedCount": completedCount]
 
         // Imagen generada con UIGraphicsImageRenderer → fichero temporal → attachment
         if let attachment = makeCheckmarkAttachment() {
@@ -81,10 +84,87 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         }
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
-        let request  = UNNotificationRequest(identifier: "todo-\(UUID())",
-                                              content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request) { _ in }
+        
+        let request  = UNNotificationRequest(identifier: "todo-\(UUID().uuidString)",
+                                             content: content,
+                                             trigger: trigger)
+        
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error { print("[Notifications] Schedule error: \(error.localizedDescription)") }
+            else         { print("[Notifications] ✅ Notification scheduled — fires in 10 s") }
+        }
     }
+    
+    // MARK: - Schedule: Calendar Trigger
+     
+    func scheduleCalendarNotification(at date: Date, completedCount: Int) {
+        let content = UNMutableNotificationContent()
+        content.title            = "Lista To-Do 📋"
+        content.subtitle         = "Recordatorio programado"
+        content.body             = "Tienes \(completedCount) tarea(s) completadas."
+        content.sound            = .default
+        content.categoryIdentifier = "TODO_REMINDER"
+ 
+        // Use only hour + minute so it fires at the chosen time today
+        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+ 
+        let request = UNNotificationRequest(
+            identifier: "todo-calendar-\(UUID().uuidString)",
+            content: content,
+            trigger: trigger
+        )
+ 
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error { print("[Notifications] Calendar error: \(error.localizedDescription)") }
+            else {
+                let fmt = DateFormatter(); fmt.timeStyle = .short
+                print("[Notifications] 📅 Calendar notification scheduled for \(fmt.string(from: date))")
+            }
+        }
+    }
+    
+    // MARK: - UNUserNotificationCenterDelegate
+     
+    /// App is in foreground when notification fires — show it as a banner anyway.
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        print("[Notifications] willPresent — app in foreground, showing banner")
+        completionHandler([.banner, .sound, .badge])
+    }
+ 
+    /// User tapped an action or opened the notification.
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let title = humanReadableAction(response.actionIdentifier)
+        print("[Notifications] didReceive — action: \(title)")
+ 
+        // Persist in UserDefaults so it survives if the app was terminated
+        UserDefaults.standard.set(title, forKey: Self.pendingActionKey)
+ 
+        // Also update observable state immediately (covers foreground + background cases)
+        DispatchQueue.main.async {
+            self.lastActionTitle   = title
+            self.pendingActionAlert = true
+        }
+ 
+        completionHandler()
+    }
+ 
+    // MARK: - Private Helpers
+ 
+    private func humanReadableAction(_ identifier: String) -> String {
+        switch identifier {
+        case "VER_TAREAS":                           return "Ver tareas"
+        case "DESCARTAR":                            return "Descartar"
+        case UNNotificationDefaultActionIdentifier:  return "Abrir la app"
+        case UNNotificationDismissActionIdentifier:  return "Ignorar"
+        default:                                     return identifier
+        }
+    }
+    
     
     /// Creates a teal circle with a white checkmark, saved to a temp PNG file.
     private func makeCheckmarkAttachment() -> UNNotificationAttachment? {
@@ -120,4 +200,6 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
             return nil
         }
     }
+    
+    
 }

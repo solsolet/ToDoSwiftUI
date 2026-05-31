@@ -16,6 +16,9 @@ struct DoneTasks: View {
     @State private var showConfirmation    = false
     @State private var confirmationMessage = ""
     
+    // time picker
+    @State private var selectedTime = Date().addingTimeInterval(120) // default 2 min
+    
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
@@ -39,7 +42,7 @@ struct DoneTasks: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .padding(.horizontal)
  
-                // ── Mandatory: 10-second interval notification ────────────────
+                // ── 10-second interval notification ────────────────
                 GroupBox {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Parte obligatoria", systemImage: "bell.badge")
@@ -59,7 +62,35 @@ struct DoneTasks: View {
                 }
                 .padding(.horizontal)
  
-                
+                // ── Calendar notification ──────────────────────────
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Parte opcional — Calendario", systemImage: "calendar.badge.clock")
+                            .font(.headline)
+ 
+                        Text("Elige la hora y minuto a la que quieres recibir la notificación hoy.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+ 
+                        DatePicker(
+                            "Hora de la notificación",
+                            selection: $selectedTime,
+                            displayedComponents: [.hourAndMinute]
+                        )
+                        .datePickerStyle(.compact)
+ 
+                        Button(action: scheduleCalendarNotification) {
+                            Label("Programar por calendario", systemImage: "calendar")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.orange)
+                    }
+                }
+                .padding(.horizontal)
+ 
+                Spacer(minLength: 20)
             }
             .padding(.top)
         }
@@ -80,6 +111,17 @@ struct DoneTasks: View {
     private func scheduleIntervalNotification() {
         notificationManager.scheduleNotification(completedCount: model.itemsTerminados)
         confirmationMessage = "Recibirás una notificación en 10 segundos.\n\nVe a la pantalla de inicio del simulador (Device › Home o Cmd+H) para verla llegar."
+        showConfirmation = true
+    }
+    
+    private func scheduleCalendarNotification() {
+        notificationManager.scheduleCalendarNotification(
+            at: selectedTime,
+            completedCount: model.itemsTerminados
+        )
+        let fmt = DateFormatter()
+        fmt.timeStyle = .short
+        confirmationMessage = "Recibirás una notificación a las \(fmt.string(from: selectedTime))."
         showConfirmation = true
     }
 }
