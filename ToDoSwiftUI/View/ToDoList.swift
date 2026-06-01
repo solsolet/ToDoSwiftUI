@@ -67,7 +67,16 @@ struct ToDoList: View {
                 notificationManager.checkPendingAction()
             }
         }
-        
+        // ── Pull-to-refresh ───────────────────────────────
+        .refreshable {
+            await model.loadTasksFromCloudKit()
+        }
+        // ── Alert for notification action ────────────
+        .alert("Acción en la notificación", isPresented: $notificationManager.pendingActionAlert) {
+            Button("OK") { notificationManager.pendingActionAlert = false }
+        } message: {
+            Text("Acción escogida:\n\"\(notificationManager.lastActionTitle)\"")
+        }
     }
 }
 
