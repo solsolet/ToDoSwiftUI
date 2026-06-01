@@ -120,16 +120,19 @@ class ToDoModel {
         Task {
             // Collect record IDs, split by database
             let privateIDs = completed.compactMap { !$0.publica ? $0.recordID : nil }
-            let publicIDs  = completed.compactMap {  $0.publica ? $0.recordID : nil }
+            // Public tasks: you may not own them, so just leave the CloudKit record.
+            //let publicIDs  = completed.compactMap {  $0.publica ? $0.recordID : nil }
             
-            // Warn about tasks that were completed before CloudKit confirmed the save
-            for item in completed where item.recordID == nil {
-                print("[CloudKit] ⚠️ Task '\(item.nombreItem)' has no recordID — it was completed before the save finished")
+            
+            // The task is already removed from your local list and counted in itemsTerminados
+            let skipped = completed.filter { $0.publica }
+            if !skipped.isEmpty {
+                print("[CloudKit] ℹ️ \(skipped.count) public task(s) removed locally but kept in CloudKit (not your record)")
             }
             
             // One batch request per database instead of N individual requests
             await ckMgr.deleteRecords(privateIDs, from: CKContainer.default().privateCloudDatabase)
-            await ckMgr.deleteRecords(publicIDs,  from: CKContainer.default().publicCloudDatabase)
+            //await ckMgr.deleteRecords(publicIDs,  from: CKContainer.default().publicCloudDatabase)
         }
     }
 }
