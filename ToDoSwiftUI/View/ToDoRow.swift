@@ -13,9 +13,18 @@ struct ToDoRow: View {
     var body: some View {
         HStack {
             Text(item.nombreItem)
+                .foregroundStyle(item.publica ? Color.blue : Color.primary)
+            // Small globe badge for public tasks
+            if item.publica {
+                Image(systemName: "globe")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
+            }
             Spacer()
+            
             if item.completado {
                 Image(systemName: "checkmark")
+                    .foregroundStyle(.green)
             }
         }
     }
@@ -23,4 +32,6 @@ struct ToDoRow: View {
 
 #Preview {
     ToDoRow(item: ToDoItem(nombreItem: "Item de ejemplo"))
+    ToDoRow(item: ToDoItem(nombreItem: "Tarea pública", publica: true))
+    ToDoRow(item: ToDoItem(nombreItem: "Completada", completado: true))
 }
