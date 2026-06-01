@@ -53,13 +53,32 @@ class CloudKitManager {
         }
     }
 
-    /// Deletes a task from the private database by its record ID.
-    func deletePrivateTask(_ recordID: CKRecord.ID) async {
-        do {
-            _ = try await privateDB.deleteRecord(withID: recordID)
-            print("[CloudKit] ✅ Deleted private record \(recordID.recordName)")
-        } catch {
-            print("[CloudKit] ❌ deletePrivateTask: \(error.localizedDescription)")
+    /// Deletes multiple records from a database in a single batch request
+    func deleteRecords(_ recordIDs: [CKRecord.ID], from db: CKDatabase) async {
+        guard !recordIDs.isEmpty else { return }
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let operation = CKModifyRecordsOperation(
+                recordsToSave: nil,
+                recordIDsToDelete: recordIDs
+            )
+            operation.qualityOfService = .userInitiated
+
+            operation.perRecordDeleteBlock = { recordID, result in
+                switch result {
+                case .success:
+                    print("[CloudKit] ✅ Deleted \(recordID.recordName)")
+                case .failure(let error):
+                    print("[CloudKit] ❌ Could not delete \(recordID.recordName): \(error.localizedDescription)")
+                }
+            }
+
+            // Resumes the async continuation when the whole batch is done
+            operation.modifyRecordsResultBlock = { _ in
+                continuation.resume()
+            }
+
+            db.add(operation)
         }
     }
 
@@ -96,16 +115,6 @@ class CloudKitManager {
         } catch {
             print("[CloudKit] ❌ savePublicTask: \(error.localizedDescription)")
             return nil
-        }
-    }
-
-    /// Deletes a task from the public database.
-    func deletePublicTask(_ recordID: CKRecord.ID) async {
-        do {
-            _ = try await publicDB.deleteRecord(withID: recordID)
-            print("[CloudKit] ✅ Deleted public record")
-        } catch {
-            print("[CloudKit] ❌ deletePublicTask: \(error.localizedDescription)")
         }
     }
 }

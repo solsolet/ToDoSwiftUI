@@ -118,17 +118,18 @@ class ToDoModel {
 
         // Delete the completed records from CloudKit in the background
         Task {
-            for item in completed {
-                guard let rid = item.recordID else {
-                    print("[CloudKit] ⚠️ Task '\(item.nombreItem)' has no recordID — was it saved?")
-                    continue
-                }
-                if item.publica {
-                    await ckMgr.deletePublicTask(rid)
-                } else {
-                    await ckMgr.deletePrivateTask(rid)
-                }
+            // Collect record IDs, split by database
+            let privateIDs = completed.compactMap { !$0.publica ? $0.recordID : nil }
+            let publicIDs  = completed.compactMap {  $0.publica ? $0.recordID : nil }
+            
+            // Warn about tasks that were completed before CloudKit confirmed the save
+            for item in completed where item.recordID == nil {
+                print("[CloudKit] ⚠️ Task '\(item.nombreItem)' has no recordID — it was completed before the save finished")
             }
+            
+            // One batch request per database instead of N individual requests
+            await ckMgr.deleteRecords(privateIDs, from: CKContainer.default().privateCloudDatabase)
+            await ckMgr.deleteRecords(publicIDs,  from: CKContainer.default().publicCloudDatabase)
         }
     }
 }
