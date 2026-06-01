@@ -12,10 +12,18 @@ import SwiftUI
 class AppDelegate: NSObject, UIApplicationDelegate {
     
     let notificationManager = NotificationManager()
+    let store = NSUbiquitousKeyValueStore.default
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions
                      launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil,) -> Bool {
         notificationManager.setup()
+        
+        if (store.synchronize()) {
+            print("Sincronización OK")
+        } else {
+            print("Problemas en la sincronización")
+        }
+        
         return true
     }
 }

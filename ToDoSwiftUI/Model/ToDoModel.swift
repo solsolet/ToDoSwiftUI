@@ -11,9 +11,14 @@ import Foundation
 class ToDoModel {
     var toDoItems: [ToDoItem] = []
     var itemsTerminados: Int = 0
+    
+    let store = NSUbiquitousKeyValueStore.default
 
     init() {
         loadTestData()
+        let valoriCloud: Void = store.set(2, forKey: "valor")
+        print("Valor cargado de iCloud: \(valoriCloud)")
+        itemsTerminados = Int(store.value(forKey: "valor") as! Int64)
     }
     
     func loadTestData() {
