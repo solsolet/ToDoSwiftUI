@@ -9,33 +9,41 @@ import SwiftUI
 
 struct ToDoList: View {
     
-    @Environment(ToDoModel.self) private var model
+    @Environment(ToDoModel.self)           private var model
     @Environment(NotificationManager.self) private var notificationManager
     @Environment(\.scenePhase)             private var scenePhase
         
     @State var isAddItemPresented : Bool = false
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var model               = model
         @Bindable var notificationManager = notificationManager
         
         NavigationView {
-            List() {
-                ForEach($model.toDoItems) { $item in
-                    ToDoRow(item: item)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            item.completado.toggle()
-                            item.fechaFinalizacion = Date()
-                        }
+            ZStack{
+                List() {
+                    ForEach($model.toDoItems) { $item in
+                        ToDoRow(item: item)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                item.completado.toggle()
+                                item.fechaFinalizacion = Date()
+                            }
+                    }
+                }
+                // Loading overlay while CloudKit fetches data
+                if model.isLoadingFromCloud {
+                    ProgressView("Cargando desde iCloud…")
+                        .padding()
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
+            .navigationTitle("Lista To-Do")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     NavigationLink("Done") {
                         DoneTasks()
                     }
-                    .navigationTitle("Lista To-Do")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Item", systemImage: "plus") {
@@ -48,23 +56,19 @@ struct ToDoList: View {
                 AddTask()
             }
         }
-        .onAppear { notificationManager.checkPendingAction() }
-        // ── Check every time the app comes back to the foreground ────────────
-                .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .active {
-                        notificationManager.checkPendingAction()
-                    }
-                }
-        // ── Alert shown after any notification interaction ───────────────────
-        .alert("Acción en la notificación", isPresented: $notificationManager.pendingActionAlert) {
-            Button("OK") {
-                notificationManager.pendingActionAlert = false
-            }
-        } message: {
-            Text("El usuario escogió la acción:\n\n" + notificationManager.lastActionTitle + "")
+        // ── Load from CloudKit when the view first appears ────────────────────
+        .task {
+            await model.loadTasksFromCloudKit()
         }
+        // ── Keep KVStore and notification state fresh on foreground ───────────
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                model.synchronizeKVStore()
+                notificationManager.checkPendingAction()
+            }
+        }
+        
     }
-    
 }
 
 #Preview {
@@ -72,4 +76,3 @@ struct ToDoList: View {
         .environment(ToDoModel())
         .environment(NotificationManager())
 }
-

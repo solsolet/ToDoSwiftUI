@@ -12,17 +12,12 @@ import SwiftUI
 class AppDelegate: NSObject, UIApplicationDelegate {
     
     let notificationManager = NotificationManager()
-    let store = NSUbiquitousKeyValueStore.default
+    let model               = ToDoModel()
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions
                      launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil,) -> Bool {
         notificationManager.setup()
-        
-        if (store.synchronize()) {
-            print("Sincronización OK")
-        } else {
-            print("Problemas en la sincronización")
-        }
+        model.synchronizeKVStore()
         
         return true
     }
@@ -34,12 +29,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct ToDoSwiftUIApp: App {
     
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @State private var model = ToDoModel()
 
     var body: some Scene {
         WindowGroup {
             ToDoList()
-                .environment(model)
+                .environment(delegate.model)
                 .environment(delegate.notificationManager)
         }
     }

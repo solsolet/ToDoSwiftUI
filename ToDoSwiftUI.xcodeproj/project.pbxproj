@@ -17,6 +17,7 @@
 		85A6393A2B7B9376005C986D /* AddTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A639392B7B9376005C986D /* AddTask.swift */; };
 		85A6393C2B7B95DE005C986D /* DoneTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A6393B2B7B95DE005C986D /* DoneTasks.swift */; };
 		C7789DC02FCC92870008ECD2 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7789DBF2FCC92870008ECD2 /* NotificationManager.swift */; };
+		C7AB165B2FCE350F005C8E21 /* CloudKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7AB165A2FCE350F005C8E21 /* CloudKitManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 		85A6393B2B7B95DE005C986D /* DoneTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoneTasks.swift; sourceTree = "<group>"; };
 		C7789DBF2FCC92870008ECD2 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		C7AA31AE2FCDAE5D001087D3 /* ToDoSwiftUI.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ToDoSwiftUI.entitlements; sourceTree = "<group>"; };
+		C7AB165A2FCE350F005C8E21 /* CloudKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +101,7 @@
 				850AFF682B690881007F8B67 /* ToDoModel.swift */,
 				850AFF6A2B6908BC007F8B67 /* ToDoItem.swift */,
 				C7789DBF2FCC92870008ECD2 /* NotificationManager.swift */,
+				C7AB165A2FCE350F005C8E21 /* CloudKitManager.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -181,6 +184,7 @@
 				85A6393C2B7B95DE005C986D /* DoneTasks.swift in Sources */,
 				C7789DC02FCC92870008ECD2 /* NotificationManager.swift in Sources */,
 				850AFF592B6905CD007F8B67 /* ToDoSwiftUIApp.swift in Sources */,
+				C7AB165B2FCE350F005C8E21 /* CloudKitManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
