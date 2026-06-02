@@ -14,5 +14,5 @@ struct ToDoItem: Identifiable {
     var completado: Bool = false
     var fechaFinalizacion: Date? = nil
     var recordID: CKRecord.ID? = nil    // to delete the record when a task is completed
-    var publica: Bool = false           // (optional exercise): true = stored in public database, shown in blue
+    var publica: Bool = false           // true = stored in public database, shown in blue
 }

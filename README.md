@@ -1,6 +1,6 @@
-# ToDo SwiftUI — Práctica 3: Notificaciones
+# ToDo SwiftUI — Práctica 4: iCloud y CloudKit
 
-Aplicación de gestión de tareas en **SwiftUI** extendida con notificaciones locales mediante el framework **UserNotifications** de iOS.
+Continuación de la ToDo app con servicios en la nube (**iCloud Key-Value Store**, **CloudKit**)
 
 ---
 
@@ -8,21 +8,40 @@ Aplicación de gestión de tareas en **SwiftUI** extendida con notificaciones lo
 
 ### Parte obligatoria
 
-- **Solicitud de permisos** al usuario para mostrar alertas, reproducir sonidos y actualizar el globo (*badge*) del icono de la app. La petición se realiza en el momento en que la app arranca por primera vez, usando `UNUserNotificationCenter.requestAuthorization`.
+**iCloud Key-Value Store — contador de tareas completadas**
 
-- **Notificación local con disparo en 10 segundos** desde la pantalla de tareas completadas (*Hechas*). La notificación incluye:
-  - Título, subtítulo y cuerpo con el número de tareas completadas.
-  - **Imagen adjunta** generada programáticamente (círculo verde con checkmark blanco) mediante `UIGraphicsImageRenderer` y `UNNotificationAttachment`.
-  - Sonido por defecto y actualización del badge.
-  - **Dos acciones personalizadas** visibles al expandir la notificación:
-    - *Ver tareas* — trae la app al primer plano (opción `.foreground`).
-    - *Descartar* — acción destructiva, la app permanece en background.
+El número de tareas completadas (`itemsTerminados`) se sincroniza automáticamente
+con iCloud usando `NSUbiquitousKeyValueStore`. El valor se guarda cada vez que el
+usuario marca tareas como hechas y se recupera al volver a abrir la app, por lo que
+el contador persiste entre sesiones y entre dispositivos con la misma cuenta iCloud.
+Se registra también un observador de cambios externos para actualizar el contador en
+tiempo real si otro dispositivo modifica el valor mientras la app está activa.
 
-- **Alerta al volver a la app** informando de la acción que el usuario escogió sobre la notificación. El identificador de la acción se persiste en `UserDefaults` para que la alerta aparezca incluso si la app fue terminada entre medias.
+**CloudKit — persistencia de tareas en la base de datos privada**
+
+Las tareas pendientes se guardan y recuperan de la base de datos privada del usuario
+en CloudKit (`privateCloudDatabase`). Al añadir una tarea se crea un registro de tipo
+`Tarea` con el campo `nombre` en la nube. Al arrancar la app las tareas se cargan
+desde CloudKit y se muestran en la lista. Cuando el usuario completa una tarea y
+navega a la pantalla de hechas, el registro correspondiente se elimina de CloudKit
+mediante una operación por lotes (`CKModifyRecordsOperation`) para evitar errores de
+permisos que ocurren al encadenar múltiples borrados individuales.
 
 ### Parte opcional
 
-- **Notificación basada en calendario** con `UNCalendarNotificationTrigger`. Desde la misma pantalla de tareas completadas, el usuario puede seleccionar una hora y minuto con un `DatePicker` y programar una notificación para ese momento del día.
+**Base de datos pública — tareas compartidas**
+
+Al añadir una tarea el usuario puede activar un toggle para publicarla en la base de
+datos pública de CloudKit (`publicCloudDatabase`), haciéndola visible para todos los
+usuarios de la app. Las tareas públicas se distinguen visualmente en la lista
+mostrándose en azul con un icono de globo; en `ToDoRow` lo conseguimos com la propiedad `.foregroundStyle`. Al completar una tarea pública sólo se
+elimina de la lista local; el registro en CloudKit se conserva porque puede pertenecer
+a otro usuario y CloudKit no permite borrar registros ajenos.
+
+**Pull-to-refresh**
+
+Tirando hacia abajo en la lista de tareas se fuerza una recarga desde CloudKit,
+actualizando tanto las tareas privadas como las públicas. Se consigue en `ToDoList` con la propiedad `.refreshable`.
 
 ---
 
@@ -30,7 +49,10 @@ Aplicación de gestión de tareas en **SwiftUI** extendida con notificaciones lo
 
 | Fichero | Cambio |
 |---|---|
-| `NotificationManager.swift` | **Nuevo.** Clase `@Observable` que centraliza permisos, registro de categorías, programación de notificaciones y manejo de respuestas del usuario (`UNUserNotificationCenterDelegate`). |
-| `ToDoSwiftUIApp.swift` | Añade `AppDelegate` con `@UIApplicationDelegateAdaptor` para inicializar el delegado de notificaciones en `application(_:didFinishLaunchingWithOptions:)`. |
-| `DoneTasks.swift` | Botón para la notificación de intervalo (10 s) y `DatePicker` para la notificación por calendario. |
-| `ToDoList.swift` | Observa `scenePhase` y muestra un `Alert` con la acción escogida por el usuario en la notificación. |
+| `ToDoItem.swift` | Añadidos `recordID: CKRecord.ID?` (vincula la tarea con su registro en CloudKit) y `publica: Bool` (parte opcional). |
+| `CloudKitManager.swift` | **Nuevo.** Clase que centraliza todas las operaciones con CloudKit: carga, guardado y borrado por lotes en bases de datos privada y pública. |
+| `ToDoModel.swift` | Integra `NSUbiquitousKeyValueStore` para `itemsTerminados` y `CloudKitManager` para la lista de tareas. Elimina los datos de prueba estáticos. |
+| `ToDoSwiftUIApp.swift` | El modelo se mueve al `AppDelegate` para poder llamar a `synchronizeKVStore()` en `application(_:didFinishLaunchingWithOptions:)`. |
+| `ToDoList.swift` | Añade carga inicial con `.task`, indicador de carga, sincronización del KV store al volver al primer plano y pull-to-refresh con `.refreshable`. |
+| `ToDoRow.swift` | Las tareas públicas se muestran en azul con icono de globo. |
+| `AddTask.swift` | Toggle para elegir si la tarea nueva se guarda en la base de datos privada o pública. |
